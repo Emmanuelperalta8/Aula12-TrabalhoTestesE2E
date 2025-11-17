@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login - Auth E2E</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top left, #eef3ff, #f5f5f7);
+      color: #111827;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px 28px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow:
+        0 18px 45px rgba(15, 23, 42, 0.08),
+        0 1px 0 rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+
+    label {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    input {
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border 120ms ease, box-shadow 120ms ease, background 120ms ease;
+    }
+
+    input:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+      background: #f9fafb;
+    }
+
+    .field {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .error {
+      color: #b91c1c;
+      font-size: 0.8rem;
+      min-height: 16px;
+    }
+
+    .success {
+      color: #16a34a;
+      font-size: 0.9rem;
+    }
+
+    #message {
+      min-height: 18px;
+      margin-top: 4px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: #111827;
+      color: #ffffff;
+      width: 100%;
+      margin-top: 16px;
+      transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+    }
+
+    button:hover:not([disabled]) {
+      background: #020617;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
+      transform: translateY(-1px);
+    }
+
+    button:active:not([disabled]) {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    button[disabled] {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 480px) {
+      .wrapper {
+        margin: 16px;
+        padding: 20px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrapper">
+    <h1>Login</h1>
+
+    <form id="login-form">
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input type="email" id="email" name="email" />
+        <div id="email-error" class="error"></div>
+      </div>
+
+      <div class="field">
+        <label for="password">Senha</label>
+        <input type="password" id="password" name="password" />
+        <div id="password-error" class="error"></div>
+      </div>
+
+      <button id="login-button" type="submit" disabled>Entrar</button>
+    </form>
+
+    <div id="message"></div>
+    <p class="hint">Use o usuário de teste para acessar a Home.</p>
+  </main>
+
+  <script>
+    const form = document.getElementById('login-form');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const button = document.getElementById('login-button');
+    const emailError = document.getElementById('email-error');
+    const passwordError = document.getElementById('password-error');
+    const messageDiv = document.getElementById('message');
+
+    function updateButtonState() {
+      const hasEmail = emailInput.value.trim().length > 0;
+      const hasPassword = passwordInput.value.trim().length > 0;
+      button.disabled = !(hasEmail && hasPassword);
+    }
+
+    emailInput.addEventListener('input', () => {
+      emailError.textContent = '';
+      messageDiv.textContent = '';
+      messageDiv.className = '';
+      updateButtonState();
+    });
+
+    passwordInput.addEventListener('input', () => {
+      passwordError.textContent = '';
+      messageDiv.textContent = '';
+      messageDiv.className = '';
+      updateButtonState();
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      emailError.textContent = '';
+      passwordError.textContent = '';
+      messageDiv.textContent = '';
+      messageDiv.className = '';
+
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+
+      let hasError = false;
+      if (!email) {
+        emailError.textContent = 'E-mail é obrigatório.';
+        hasError = true;
+      }
+      if (!password) {
+        passwordError.textContent = 'Senha é obrigatória.';
+        hasError = true;
+      }
+      if (hasError) return;
+
+      try {
+        const response = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          messageDiv.className = 'success';
+          messageDiv.textContent = data.message || 'Login efetuado com sucesso!';
+          setTimeout(() => {
+            window.location.href = '/home.html';
+          }, 1000);
+        } else {
+          messageDiv.className = 'error';
+          messageDiv.textContent = data.message || 'Credenciais inválidas.';
+        }
+      } catch (err) {
+        messageDiv.className = 'error';
+        messageDiv.textContent = 'Erro ao conectar com o servidor.';
+      }
+    });
+  </script>
+</body>
+</html>
